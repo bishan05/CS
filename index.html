@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocab Builder v2</title>
+<style>
+  body { font-family: sans-serif; max-width: 700px; margin: 0 auto; padding: 1.5rem; background: #fff; color: #111; }
+  .vb { padding: 1rem 0; }
+  .tab-bar { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .tab { padding: 6px 14px; border-radius: 8px; border: 0.5px solid #ccc; background: transparent; font-size: 13px; cursor: pointer; color: #555; }
+  .tab.active { background: #dbeafe; color: #1e40af; border-color: transparent; }
+  .mode-bar { display: flex; gap: 8px; margin-bottom: 1.2rem; }
+  .mode-btn { flex: 1; padding: 8px; border-radius: 8px; border: 0.5px solid #ccc; background: transparent; font-size: 13px; cursor: pointer; color: #555; }
+  .mode-btn.active { background: #f3f4f6; color: #111; font-weight: 500; border-color: #aaa; }
+  .progress-bar-wrap { background: #f3f4f6; border-radius: 999px; height: 6px; margin-bottom: 0.5rem; }
+  .progress-bar { height: 6px; border-radius: 999px; background: #1D9E75; transition: width 0.3s; }
+  .progress-text { font-size: 12px; color: #666; margin-bottom: 1rem; display: flex; justify-content: space-between; }
+  .card-box { background: #fff; border: 0.5px solid #e5e7eb; border-radius: 12px; padding: 2rem 1.5rem; text-align: center; min-height: 190px; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; margin-bottom: 1rem; }
+  .card-word { font-size: 26px; font-weight: 500; color: #111; margin-bottom: 6px; }
+  .card-pos { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .flip-hint { font-size: 12px; color: #aaa; margin-top: 1rem; }
+  .card-back { display: none; flex-direction: column; gap: 10px; width: 100%; text-align: left; }
+  .card-def { font-size: 14px; color: #111; line-height: 1.6; }
+  .card-ex { font-size: 13px; color: #555; font-style: italic; line-height: 1.6; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; margin-bottom: 6px; align-self: flex-start; }
+  .badge-business { background: #dbeafe; color: #1e3a8a; }
+  .badge-travel { background: #d1fae5; color: #064e3b; }
+  .badge-daily { background: #fef3c7; color: #78350f; }
+  .badge-tech { background: #ede9fe; color: #3730a3; }
+  .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 1rem; }
+  .btn { padding: 8px 18px; border-radius: 8px; border: 0.5px solid #ccc; background: transparent; font-size: 13px; cursor: pointer; color: #111; }
+  .btn:hover { background: #f3f4f6; }
+  .btn-good { border-color: #1D9E75; color: #0F6E56; }
+  .btn-hard { border-color: #D85A30; color: #993C1D; }
+  .quiz-word { font-size: 28px; font-weight: 500; color: #111; margin-bottom: 1.5rem; }
+  .quiz-instruction { font-size: 13px; color: #555; margin-bottom: 1rem; }
+  .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .quiz-opt { padding: 10px 12px; border-radius: 8px; border: 0.5px solid #ccc; background: transparent; font-size: 13px; cursor: pointer; color: #111; text-align: left; line-height: 1.4; }
+  .quiz-opt:hover { background: #f3f4f6; }
+  .quiz-opt.correct { background: #d1fae5; border-color: #1D9E75; color: #064e3b; }
+  .quiz-opt.wrong { background: #fee2e2; border-color: #E24B4A; color: #7f1d1d; }
+  .quiz-feedback { font-size: 14px; margin-top: 0.75rem; min-height: 20px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 1.2rem; }
+  .stat-card { background: #f3f4f6; border-radius: 8px; padding: 0.75rem 1rem; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 500; color: #111; }
+  .stat-label { font-size: 11px; color: #666; margin-top: 2px; }
+  .mastered-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mastered-pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; background: #d1fae5; color: #064e3b; }
+  .hard-pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; background: #fee2e2; color: #7f1d1d; }
+  .section-label { font-size: 12px; color: #666; margin: 0.75rem 0 0.4rem; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="vb">
+  <div class="mode-bar">
+    <button class="mode-btn active" onclick="setMode('flashcard')">Flashcards</button>
+    <button class="mode-btn" onclick="setMode('quiz')">Quiz</button>
+    <button class="mode-btn" onclick="setMode('progress')">Progress</button>
+  </div>
+
+  <div class="tab-bar" id="tabs">
+    <button class="tab active" onclick="setCategory('all',this)">All</button>
+    <button class="tab" onclick="setCategory('business',this)">Business</button>
+    <button class="tab" onclick="setCategory('travel',this)">Travel</button>
+    <button class="tab" onclick="setCategory('daily',this)">Daily Life</button>
+    <button class="tab" onclick="setCategory('tech',this)">Technology</button>
+  </div>
+
+  <div class="progress-bar-wrap"><div class="progress-bar" id="pbar" style="width:0%"></div></div>
+  <div class="progress-text"><span id="prog-text">1 / 50</span><span id="prog-mastered">0 mastered</span></div>
+
+  <div id="mode-flashcard">
+    <div class="card-box" id="card" onclick="flipCard()">
+      <div id="cf">
+        <div class="card-pos" id="cf-pos"></div>
+        <div class="card-word" id="cf-word"></div>
+        <div class="flip-hint">tap to reveal definition</div>
+      </div>
+      <div class="card-back" id="cb">
+        <span class="badge" id="cb-badge"></span>
+        <div class="card-word" style="font-size:20px;" id="cb-word"></div>
+        <div class="card-def" id="cb-def"></div>
+        <div class="card-ex" id="cb-ex"></div>
+      </div>
+    </div>
+    <div class="btn-row" id="rate-btns" style="display:none;">
+      <button class="btn btn-hard" onclick="rate('hard')">Hard — review again</button>
+      <button class="btn btn-good">Got it!</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="prevCard()">← Prev</button>
+      <button class="btn" onclick="nextCard()">Next →</button>
+      <button class="btn" onclick="shuffleCards()">Shuffle</button>
+    </div>
+  </div>
+
+  <div id="mode-quiz" style="display:none;">
+    <div class="card-box" style="cursor:default;" id="quiz-box">
+      <div class="quiz-instruction">What is the definition of...</div>
+      <div class="quiz-word" id="q-word"></div>
+      <div class="quiz-options" id="q-options"></div>
+      <div class="quiz-feedback" id="q-feedback"></div>
+    </div>
+    <div class="btn-row"><button class="btn" onclick="nextQuiz()">Next question →</button></div>
+  </div>
+
+  <div id="mode-progress" style="display:none;">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num" id="s-total">0</div><div class="stat-label">Total seen</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-mastered" style="color:#1D9E75;">0</div><div class="stat-label">Mastered</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-hard" style="color:#D85A30;">0</div><div class="stat-label">Need review</div></div>
+    </div>
+    <div class="stat-card" style="margin-bottom:1rem;">
+      <div style="font-size:13px;color:#666;margin-bottom:6px;">Quiz accuracy</div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="acc-bar" style="width:0%;"></div></div>
+      <div style="font-size:13px;color:#111;margin-top:4px;" id="acc-text">0 correct / 0 attempted</div>
+    </div>
+    <div id="mastered-section" style="display:none;">
+      <div class="section-label">Mastered words</div>
+      <div class="mastered-list" id="mastered-list"></div>
+    </div>
+    <div id="hard-section" style="display:none;">
+      <div class="section-label">Words to review</div>
+      <div class="mastered-list" id="hard-list"></div>
+    </div>
+    <div class="btn-row" style="margin-top:1rem;"><button class="btn" onclick="resetProgress()">Reset progress</button></div>
+  </div>
+</div>
+
+<script>
+const allWords = [
+  {w:"negotiate",pos:"verb",cat:"business",def:"To discuss formally to reach an agreement.",ex:"We need to negotiate better terms with the supplier."},
+  {w:"deadline",pos:"noun",cat:"business",def:"The latest time by which something must be completed.",ex:"The project deadline is next Friday."},
+  {w:"stakeholder",pos:"noun",cat:"business",def:"A person with an interest or concern in a business.",ex:"We must present results to all key stakeholders."},
+  {w:"revenue",pos:"noun",cat:"business",def:"Income generated by a company from its activities.",ex:"The company saw a 20% increase in revenue this quarter."},
+  {w:"outsource",pos:"verb",cat:"business",def:"To hire an outside party to do work instead of doing it internally.",ex:"Many companies outsource their customer support."},
+  {w:"pitch",pos:"noun/verb",cat:"business",def:"A presentation to persuade others, often investors or clients.",ex:"She gave a brilliant pitch to the investors."},
+  {w:"benchmark",pos:"noun",cat:"business",def:"A standard used to measure or compare performance.",ex:"Our sales figures are well above the industry benchmark."},
+  {w:"leverage",pos:"verb",cat:"business",def:"To use something to its maximum advantage.",ex:"We can leverage our brand reputation to enter new markets."},
+  {w:"scalable",pos:"adjective",cat:"business",def:"Able to grow or expand efficiently as demand increases.",ex:"We need a scalable solution that works for 10,000 users."},
+  {w:"turnaround",pos:"noun",cat:"business",def:"A reversal from poor to good performance, or a quick completion.",ex:"The team achieved an impressive turnaround in three months."},
+  {w:"itinerary",pos:"noun",cat:"travel",def:"A planned schedule or route for a journey.",ex:"Please send me the travel itinerary before we depart."},
+  {w:"layover",pos:"noun",cat:"travel",def:"A stop between connecting flights.",ex:"We have a three-hour layover in Singapore."},
+  {w:"customs",pos:"noun",cat:"travel",def:"The official check of goods entering a country.",ex:"Declare all items when going through customs."},
+  {w:"accommodation",pos:"noun",cat:"travel",def:"A place to stay, such as a hotel or apartment.",ex:"Have you booked accommodation for the trip yet?"},
+  {w:"departure",pos:"noun",cat:"travel",def:"The act of leaving a place to start a journey.",ex:"The departure gate closes 30 minutes before the flight."},
+  {w:"transit",pos:"noun",cat:"travel",def:"The process of passing through a place on the way elsewhere.",ex:"Passengers in transit do not need a visa."},
+  {w:"fare",pos:"noun",cat:"travel",def:"The price paid for transport such as a bus, train, or plane.",ex:"The train fare from Tokyo to Osaka was quite reasonable."},
+  {w:"visa",pos:"noun",cat:"travel",def:"Official permission to enter, stay in, or leave a country.",ex:"You need a visa to visit that country for more than 30 days."},
+  {w:"currency exchange",pos:"noun",cat:"travel",def:"The process of converting one country's money into another's.",ex:"Where is the nearest currency exchange at the airport?"},
+  {w:"jet lag",pos:"noun",cat:"travel",def:"Fatigue from rapid travel across time zones.",ex:"It took me three days to recover from jet lag."},
+  {w:"commute",pos:"verb/noun",cat:"daily",def:"To travel regularly between home and work or school.",ex:"My morning commute takes about 45 minutes by train."},
+  {w:"errand",pos:"noun",cat:"daily",def:"A short trip to carry out a specific task.",ex:"I need to run a few errands before dinner."},
+  {w:"routine",pos:"noun",cat:"daily",def:"A regular sequence of actions you do repeatedly.",ex:"Having a morning routine helps me stay productive."},
+  {w:"chore",pos:"noun",cat:"daily",def:"A routine task, especially a household one.",ex:"Washing the dishes is my least favorite chore."},
+  {w:"groceries",pos:"noun",cat:"daily",def:"Food and other goods bought at a supermarket.",ex:"I usually do my groceries on Sunday morning."},
+  {w:"appointment",pos:"noun",cat:"daily",def:"A scheduled meeting or arrangement.",ex:"I have a dentist appointment at 3pm tomorrow."},
+  {w:"budget",pos:"noun",cat:"daily",def:"A plan for how to spend money over a period of time.",ex:"I am trying to stick to a monthly budget this year."},
+  {w:"subscription",pos:"noun",cat:"daily",def:"A regular payment for access to a service.",ex:"I cancelled my gym subscription to save money."},
+  {w:"neighborhood",pos:"noun",cat:"daily",def:"A district or area within a town or city.",ex:"We moved to a quiet neighborhood near the park."},
+  {w:"utility",pos:"noun",cat:"daily",def:"A service such as electricity, gas, or water.",ex:"Utility bills are included in the rent."},
+  {w:"algorithm",pos:"noun",cat:"tech",def:"A set of step-by-step instructions for solving a problem.",ex:"The app uses an algorithm to recommend videos."},
+  {w:"bandwidth",pos:"noun",cat:"tech",def:"Data capacity of a network; informally, capacity to handle tasks.",ex:"I don't have the bandwidth to take on another project."},
+  {w:"friction",pos:"noun",cat:"tech",def:"Resistance in a process, often used in UX or product contexts.",ex:"The new checkout design reduces friction for users."},
+  {w:"encryption",pos:"noun",cat:"tech",def:"Converting data into a code to prevent unauthorized access.",ex:"All your messages are protected by end-to-end encryption."},
+  {w:"interface",pos:"noun",cat:"tech",def:"A point where two systems interact; also a user-facing screen.",ex:"The new interface is much easier to navigate."},
+  {w:"latency",pos:"noun",cat:"tech",def:"The delay between an action and its response in a system.",ex:"High latency makes video calls choppy and frustrating."},
+  {w:"cloud storage",pos:"noun",cat:"tech",def:"A service for storing data on remote servers via the internet.",ex:"I back up all my photos to cloud storage automatically."},
+  {w:"iterate",pos:"verb",cat:"tech",def:"To repeat a process, making improvements each time.",ex:"The team iterates quickly based on user feedback."},
+  {w:"deployment",pos:"noun",cat:"tech",def:"The process of making software available for use.",ex:"The deployment went smoothly with no downtime."},
+  {w:"automation",pos:"noun",cat:"tech",def:"Using technology to perform tasks with minimal human intervention.",ex:"Automation has significantly reduced our processing time."},
+  {w:"fluctuate",pos:"verb",cat:"business",def:"To change irregularly, especially in level or value.",ex:"Exchange rates fluctuate daily based on market conditions."},
+  {w:"reimburse",pos:"verb",cat:"business",def:"To repay money spent by someone on your behalf.",ex:"Submit your receipts and we will reimburse you within a week."},
+  {w:"overhead",pos:"noun",cat:"business",def:"Ongoing business expenses not directly tied to products.",ex:"Renting a smaller office helped reduce our overhead."},
+  {w:"destination",pos:"noun",cat:"travel",def:"The place where someone is going or being sent.",ex:"Paris is a popular destination for honeymooners."},
+  {w:"turbulence",pos:"noun",cat:"travel",def:"Sudden irregular movement of air during a flight.",ex:"The pilot warned us about turbulence over the mountains."},
+  {w:"landlord",pos:"noun",cat:"daily",def:"A person who rents out a property to a tenant.",ex:"I need to ask my landlord to fix the broken heater."},
+  {w:"appliance",pos:"noun",cat:"daily",def:"A device or machine used in the home for a specific task.",ex:"All kitchen appliances are included in the rental."},
+  {w:"upgrade",pos:"verb/noun",cat:"tech",def:"To improve or replace with a newer version.",ex:"It is time to upgrade your operating system for better security."},
+  {w:"phishing",pos:"noun",cat:"tech",def:"A scam where criminals trick people into revealing personal information.",ex:"Never click on links in suspicious emails — it could be phishing."},
+  {w:"prototype",pos:"noun",cat:"tech",def:"An early sample or model of a product used for testing.",ex:"The team built a prototype to test the new feature."},
+];
+
+let cards = [...allWords];
+let idx = 0;
+let flipped = false;
+let category = 'all';
+let mode = 'flashcard';
+let mastered = new Set();
+let hard = new Set();
+let seen = new Set();
+let quizCorrect = 0;
+let quizTotal = 0;
+let qAnswered = false;
+
+function setMode(m) {
+  mode = m;
+  ['flashcard','quiz','progress'].forEach(x => {
+    document.getElementById('mode-'+x).style.display = x===m?'block':'none';
+  });
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tabs').style.display = m==='progress'?'none':'flex';
+  if (m==='quiz') loadQuiz();
+  if (m==='progress') loadProgress();
+}
+
+function setCategory(cat, el) {
+  category = cat;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  cards = cat==='all' ? [...allWords] : allWords.filter(c=>c.cat===cat);
+  idx = 0;
+  showCard();
+  if (mode==='quiz') loadQuiz();
+}
+
+function updateProgressBar() {
+  const total = cards.length;
+  const done = Math.min(idx+1, total);
+  document.getElementById('pbar').style.width = Math.round((done/total)*100)+'%';
+  document.getElementById('prog-text').textContent = done+' / '+total;
+  document.getElementById('prog-mastered').textContent = mastered.size+' mastered';
+}
+
+function showCard() {
+  if (!cards.length) return;
+  flipped = false;
+  const c = cards[idx];
+  seen.add(c.w);
+  document.getElementById('cf').style.display = 'block';
+  document.getElementById('cb').style.display = 'none';
+  document.getElementById('cf-word').textContent = c.w;
+  document.getElementById('cf-pos').textContent = c.pos;
+  document.getElementById('cb-word').textContent = c.w;
+  document.getElementById('cb-def').textContent = c.def;
+  document.getElementById('cb-ex').textContent = '"'+c.ex+'"';
+  const badge = document.getElementById('cb-badge');
+  badge.textContent = c.cat;
+  badge.className = 'badge badge-'+c.cat;
+  document.getElementById('rate-btns').style.display = 'none';
+  document.getElementById('card').style.cursor = 'pointer';
+  updateProgressBar();
+}
+
+function flipCard() {
+  if (flipped) return;
+  flipped = true;
+  document.getElementById('cf').style.display = 'none';
+  document.getElementById('cb').style.display = 'flex';
+  document.getElementById('rate-btns').style.display = 'flex';
+  document.getElementById('card').style.cursor = 'default';
+}
+
+function nextCard() { idx=(idx+1)%cards.length; showCard(); }
+function prevCard() { idx=(idx-1+cards.length)%cards.length; showCard(); }
+function shuffleCards() { cards.sort(()=>Math.random()-0.5); idx=0; showCard(); }
+
+function rate(r) {
+  const w = cards[idx].w;
+  if (r==='good') { mastered.add(w); hard.delete(w); }
+  else { hard.add(w); mastered.delete(w); }
+  nextCard();
+}
+
+function loadQuiz() {
+  qAnswered = false;
+  const pool = cards.length>=4 ? cards : allWords;
+  const qIdx = Math.floor(Math.random()*pool.length);
+  const correct = pool[qIdx];
+  const others = pool.filter((_,i)=>i!==qIdx).sort(()=>Math.random()-0.5).slice(0,3);
+  const opts = [...others, correct].sort(()=>Math.random()-0.5);
+  document.getElementById('q-word').textContent = correct.w;
+  document.getElementById('q-feedback').textContent = '';
+  const container = document.getElementById('q-options');
+  container.innerHTML = '';
+  opts.forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.textContent = o.def;
+    btn.onclick = () => {
+      if (qAnswered) return;
+      qAnswered = true;
+      quizTotal++;
+      if (o.w===correct.w) {
+        btn.classList.add('correct');
+        quizCorrect++;
+        document.getElementById('q-feedback').textContent = 'Correct!';
+        document.getElementById('q-feedback').style.color = '#0F6E56';
+        mastered.add(correct.w);
+      } else {
+        btn.classList.add('wrong');
+        container.querySelectorAll('.quiz-opt').forEach(b => { if (b.textContent===correct.def) b.classList.add('correct'); });
+        document.getElementById('q-feedback').textContent = 'Not quite — the correct answer is highlighted.';
+        document.getElementById('q-feedback').style.color = '#993C1D';
+        hard.add(correct.w);
+      }
+      document.getElementById('prog-mastered').textContent = mastered.size+' mastered';
+    };
+    container.appendChild(btn);
+  });
+}
+
+function nextQuiz() { loadQuiz(); }
+
+function loadProgress() {
+  document.getElementById('s-total').textContent = seen.size;
+  document.getElementById('s-mastered').textContent = mastered.size;
+  document.getElementById('s-hard').textContent = hard.size;
+  const acc = quizTotal>0 ? Math.round((quizCorrect/quizTotal)*100) : 0;
+  document.getElementById('acc-bar').style.width = acc+'%';
+  document.getElementById('acc-text').textContent = quizCorrect+' correct / '+quizTotal+' attempted ('+acc+'%)';
+  const ml = document.getElementById('mastered-list');
+  ml.innerHTML = '';
+  mastered.forEach(w => { const p=document.createElement('span'); p.className='mastered-pill'; p.textContent=w; ml.appendChild(p); });
+  document.getElementById('mastered-section').style.display = mastered.size?'block':'none';
+  const hl = document.getElementById('hard-list');
+  hl.innerHTML = '';
+  hard.forEach(w => { const p=document.createElement('span'); p.className='hard-pill'; p.textContent=w; hl.appendChild(p); });
+  document.getElementById('hard-section').style.display = hard.size?'block':'none';
+}
+
+function resetProgress() {
+  mastered.clear(); hard.clear(); seen.clear();
+  quizCorrect=0; quizTotal=0;
+  loadProgress();
+  document.getElementById('prog-mastered').textContent = '0 mastered';
+}
+
+showCard();
+</script>
+</body>
+</html>
